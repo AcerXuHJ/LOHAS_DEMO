@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Coze 健康问答助手</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 30px; max-width: 700px; margin: auto; }
+    textarea, input, button { width: 100%; margin-top: 10px; padding: 10px; font-size: 16px; }
+    .output { margin-top: 20px; background-color: #f3f3f3; padding: 15px; border-radius: 5px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+
+  <h2>👩‍⚕️ 健康问答系统（基于 Coze 大模型）</h2>
+
+  <label for="userInput">请输入你的健康问题：</label>
+  <textarea id="userInput" rows="3">20000 步每天的运动量对我来说合理吗</textarea>
+
+  <button onclick="sendRequest()">提交问题</button>
+
+  <div class="output" id="responseBox">模型回答将在这里显示...</div>
+
+  <script>
+    async function sendRequest() {
+      const userInput = document.getElementById("userInput").value;
+      const responseBox = document.getElementById("responseBox");
+
+      responseBox.textContent = "正在分析，请稍等...";
+
+      const url = "https://api.coze.cn/v1/workflows/chat";
+      const token = "cztei_hrJJbMew8BaF0vH6kvL3nkp4w3ARrm9IFamfRnSmP8WpvrHMxzHPAuezg88x7llO4";
+
+      const body = {
+        workflow_id: "7530479396214407195",
+        parameters: {
+          CONVERSATION_NAME: "Default",
+          USER_INPUT: userInput,
+          datauser: "2025-05-28:白天平均心率95次/分;白天最高心率118次/分;...（此处请粘贴完整健康数据）",
+          knowledge: "手表用户每28天校准一次血压\n正常血压标准为120/70mmHg以下"
+        },
+        additional_messages: [
+          {
+            content: userInput,
+            content_type: "text",
+            role: "user",
+            type: "question"
+          }
+        ]
+      };
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+
+        const result = await response.json();
+        const reply = result?.data?.messages?.[0]?.content || "未获取到有效回答";
+
+        responseBox.textContent = reply;
+
+      } catch (error) {
+        console.error("请求失败:", error);
+        responseBox.textContent = "❌ 请求失败：" + error.message;
+      }
+    }
+  </script>
+
+</body>
+</html>
